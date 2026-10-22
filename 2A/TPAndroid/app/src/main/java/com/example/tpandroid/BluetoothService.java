@@ -53,6 +53,7 @@ public class BluetoothService extends Service {
             };
 
             acceptThread.start();
+            isConnectedOnce = true;
             Log.d(TAG, "BluetoothService onCreate: acceptThread started");
         } else {
             Log.e(TAG, "Bluetooth non supporté");
@@ -62,6 +63,7 @@ public class BluetoothService extends Service {
     public void onDeviceConnected(BluetoothSocket socket) {
         connectedThread = new ConnectedThread(socket, handler);
         connectedThread.start();
+        isConnectedOnce = true;
         // Launch SmartHouse activity when Bluetooth connection is established
         Intent intent = new Intent(getApplicationContext(), SmartHouse.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

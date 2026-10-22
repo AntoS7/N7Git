@@ -30,10 +30,15 @@ import androidx.core.view.WindowInsetsCompat;
 import java.util.Set;
 
 
+
+    // Activité serveur : attend et gère la connexion Bluetooth entrante
 public class WaitLinkServer extends AppCompatActivity {
 
+        // Handler pour traiter les messages provenant du service Bluetooth
     // Handler partagé pour les threads de communication
     private Handler handler;
+
+        // Adaptateur Bluetooth pour la gestion de la connectivité
     private BluetoothAdapter bluetoothAdapter;
 
     private static final String TAG = "MY_APP_DEBUG_TAG";
@@ -56,17 +61,22 @@ public class WaitLinkServer extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         // Enregistrement du BroadcastReceiver pour ACTION_FOUND
+            // Enregistrement du BroadcastReceiver pour découvrir de nouveaux appareils Bluetooth
         IntentFilter filter = new IntentFilter(BluetoothDevice.ACTION_FOUND);
         registerReceiver(receiver, filter);
         Log.d(TAG, "onCreate: called");
+            // Activation du mode edge-to-edge pour un rendu plein écran
         EdgeToEdge.enable(this);
+            // Chargement du layout de l'activité WaitLinkServer
         setContentView(R.layout.activity_wait_link_server);
+            // Ajustement des marges pour tenir compte des barres système (status/navigation bar)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
 
+            // Récupération du BluetoothManager pour initialiser l'adaptateur
         // Initialisation Bluetooth via BluetoothManager
         BluetoothManager bluetoothManager = getSystemService(BluetoothManager.class);
         BluetoothAdapter adapter = bluetoothManager.getAdapter();
@@ -74,12 +84,14 @@ public class WaitLinkServer extends AppCompatActivity {
         Log.d(TAG, "onCreate: BluetoothAdapter = " + adapter
                 + ", enabled? " + adapter.isEnabled());
 
+            // Si Bluetooth désactivé, demander à l'utilisateur de l'activer
         // Demande d'activation si nécessaire
         if (!adapter.isEnabled()) {
             Intent enableBtIntent = new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE);
             startActivityForResult(enableBtIntent, REQUEST_ENABLE_BT);
         }
 
+            // Récupération et journalisation des appareils déjà appairés
         // --- Récupération des appareils déjà appairés ---
         Set<BluetoothDevice> pairedDevices = bluetoothAdapter.getBondedDevices();
         if (!pairedDevices.isEmpty()) {
@@ -90,6 +102,7 @@ public class WaitLinkServer extends AppCompatActivity {
             }
         }
 
+            // Création du Handler pour gérer les messages de lecture et de toast
         // --- Création du Handler pour AcceptThread ---
         handler = new Handler(Looper.getMainLooper(), msg -> {
             switch (msg.what) {
@@ -106,6 +119,7 @@ public class WaitLinkServer extends AppCompatActivity {
             return true;
         });
 
+            // Préparation et démarrage du service de communication Bluetooth
         // Start and bind BluetoothService instead of AcceptThread
         Intent svcIntent = new Intent(this, BluetoothService.class);
         svcIntent.setAction("com.example.tpandroid.ACTION_START");
@@ -115,8 +129,9 @@ public class WaitLinkServer extends AppCompatActivity {
         Log.d(TAG, "onCreate: BluetoothService started and bound");
     }
 
-    // BroadcastReceiver pour découvrir de nouveaux appareils
+        // BroadcastReceiver qui traite les appareils découverts lors du scan Bluetooth
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
+        @RequiresPermission(Manifest.permission.BLUETOOTH_CONNECT)
         @Override
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
@@ -132,23 +147,16 @@ public class WaitLinkServer extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        // Désenregistrement du BroadcastReceiver
+        // Désenregistrement du BroadcastReceiver pour éviter les fuites mémoire
         unregisterReceiver(receiver);
         if (btService != null) {
             unbindService(serviceConnection);
         }
     }
 
-    /**
-     * Called when a connection has been accepted.
-     * Here you’d spin off a thread to do the actual read/write.
-     */
-    private void manageMyConnectedSocket(BluetoothSocket socket) {
-        new ConnectedThread(socket, handler).start();
-    }
-
 
     /** Shared message codes */
+    // Constantes de codes de message pour la communication inter-threads
     static class MessageConstants {
         static final int MESSAGE_READ  = 0;
         static final int MESSAGE_WRITE = 1;

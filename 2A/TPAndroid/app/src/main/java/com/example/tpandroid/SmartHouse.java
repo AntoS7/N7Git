@@ -139,9 +139,19 @@ public class SmartHouse extends AppCompatActivity {
                 };
                 queue.add(postRequest);
                 // Also send the same command over Bluetooth
+                // Construct JSON payload for Bluetooth
+                JSONObject payload = new JSONObject();
+                try {
+                    payload.put("deviceId", id);
+                    payload.put("houseId", HOUSE_ID);
+                    payload.put("action", "turnOnOff");
+                } catch (JSONException e) {
+                    Log.e(TAG, "Erreur de construction du JSON", e);
+                }
+                // Send JSON payload over Bluetooth
                 if (btService != null) {
-                    String msg = String.format("{\"deviceId\":\"%s\",\"houseId\":\"%s\",\"action\":\"turnOnOff\"}", id, HOUSE_ID);
-                    btService.write(msg.getBytes(StandardCharsets.UTF_8));
+                    Log.d(TAG, "Envoi Bluetooth: " + payload.toString()+"\0");
+                    btService.write((payload.toString()+"\0").getBytes(StandardCharsets.UTF_8));
                 }
             }
         });
@@ -178,10 +188,10 @@ public class SmartHouse extends AppCompatActivity {
                 );
                 queue.add(jsonArrayRequest);
 
-                handler.postDelayed(this, 10000); // Réexécute toutes les 10 secondes
+                handler.postDelayed(this, 60000); // Réexécute toutes les 60 secondes
             }
         };
-        //handler.postDelayed(runnableCode, 0);
+        handler.postDelayed(runnableCode, 0);
     }
 
     private Response.Listener<JSONArray> requestSuccessListener() {
@@ -204,7 +214,8 @@ public class SmartHouse extends AppCompatActivity {
                     }
                     // Send the full JSON array over Bluetooth to the connected device
                     if (btService != null) {
-                        btService.write(response.toString().getBytes(StandardCharsets.UTF_8));
+                        Log.d(TAG, "Envoi Bluetooth: " + response.toString()+"\0");
+                        btService.write((response.toString() + "\0").getBytes(StandardCharsets.UTF_8));
                     }
                 } catch (JSONException e) {
                     Log.e(TAG, "Erreur de parsing JSON", e);
